@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Peetův Tantrum</title>
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="hud">
+    <div class="panel left">
+      <div class="brand">PEETŮV TANTRUM</div>
+      <div class="row">
+        <div class="stat"><span>Vlna</span><b id="wave-val">–</b></div>
+        <div class="stat"><span>Zbývá</span><b id="left-val">–</b></div>
+      </div>
+      <div class="bar hp"><div id="hp-bar"></div><em id="hp-text"></em></div>
+      <div class="bar rage" id="rage-wrap"><div id="rage-bar"></div><em id="rage-text"></em></div>
+      <div class="dash" id="dash-ind"></div>
+    </div>
+    <div class="panel right">
+      <div class="stat"><span>Skóre</span><b id="score-val">0</b></div>
+      <div class="stat"><span>Rekord</span><b id="best-val">0</b></div>
+      <div class="combo" id="combo"></div>
+    </div>
+  </div>
+
+  <div id="banner" class="hidden">
+    <div id="banner-title"></div>
+    <div id="banner-sub"></div>
+  </div>
+
+  <div id="overlay">
+    <div class="modal" id="modal-box"></div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
