@@ -4,7 +4,11 @@ export const input = {
   mouseX: 0,
   mouseY: 0,
   mouseActive: false,
-  attackHeld: false
+  attackHeld: false,
+  // dotykové ovládání
+  touchMode: false,
+  touchAttack: false,
+  joy: { x: 0, y: 0, mag: 0 }
 };
 
 export function setupInput(canvas, handlers) {
@@ -21,11 +25,13 @@ export function setupInput(canvas, handlers) {
     handlers.onBlur?.();
   });
   canvas.addEventListener('mousemove', e => {
+    if (input.touchMode) return;
     input.mouseX = e.clientX;
     input.mouseY = e.clientY;
     input.mouseActive = true;
   });
   canvas.addEventListener('mousedown', e => {
+    if (input.touchMode) return;
     input.mouseX = e.clientX;
     input.mouseY = e.clientY;
     input.mouseActive = true;

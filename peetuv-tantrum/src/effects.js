@@ -1,6 +1,8 @@
 import { G } from './state.js';
+import { LOW_FX } from './device.js';
 
 export function spawnParticles(x, y, color, count = 12, power = 4) {
+  if (LOW_FX) count = Math.ceil(count / 2);
   for (let i = 0; i < count; i++) {
     const a = Math.random() * Math.PI * 2;
     const sp = 1 + Math.random() * power;

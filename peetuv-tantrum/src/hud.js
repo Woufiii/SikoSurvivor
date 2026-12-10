@@ -1,6 +1,7 @@
 // HUD a překryvná okna (DOM)
 import { G } from './state.js';
 import { remainingInWave } from './waves.js';
+import { input } from './input.js';
 
 const $ = id => document.getElementById(id);
 const cache = {};
@@ -24,7 +25,7 @@ export function updateHUD() {
   set('hp-text', `${Math.max(0, Math.ceil(p.hp))} / ${p.maxHp}`);
   set('rage-bar', `${p.hasLaser ? p.rage : 0}%`, 'width');
   const ready = p.hasLaser && p.rage >= 100;
-  set('rage-text', !p.hasLaser ? '🔒 Kachní laser: poraz bosse' : ready ? 'LASER PŘIPRAVEN! [E / pravé tl.]' : `Zuřivost ${Math.floor(p.rage)} %`);
+  set('rage-text', !p.hasLaser ? '🔒 Kachní laser: poraz bosse' : ready ? (input.touchMode ? 'LASER PŘIPRAVEN! 🦆' : 'LASER PŘIPRAVEN! [E / pravé tl.]') : `Zuřivost ${Math.floor(p.rage)} %`);
   set('rage-wrap', ready ? 'bar rage ready' : 'bar rage', 'className');
   const mult = 1 + Math.min(4, Math.floor(G.combo / 5)) * 0.5;
   set('combo', G.combo >= 3 ? `KOMBO ×${G.combo}${mult > 1 ? ` (body ×${mult})` : ''}` : '');
@@ -60,7 +61,14 @@ export function showMenu(onStart) {
     <p>Peet stojí u žlutého pultu. Pak přijde důchodce se špinavým WC sedátkem a Peetovi
     ruplo v kouli. Vyřiď vlnu za vlnou reklamujících zákazníků, řemeslníků i lidí, co chtějí
     mluvit s vedoucím. Každá pátá vlna: <b>inspektor z centrály</b>.</p>
-    <div class="keys">
+    ${input.touchMode ? `<div class="keys touch-keys">
+      <div><b>Levý palec</b> joystick, pohyb</div>
+      <div><b>🪠 / pravá půlka</b> držet = máchání, míří samo</div>
+      <div><b>💨</b> úskok</div>
+      <div><b>🦆</b> kachní laser (po bossovi)</div>
+      <div><b>⏸</b> pauza, <b>⛶</b> celá obrazovka</div>
+      <div><b>Tip:</b> hraj na šířku</div>
+    </div>` : `<div class="keys">
       <div><b>WASD / šipky</b> pohyb</div>
       <div><b>Myš</b> míření</div>
       <div><b>Levé tl. / mezerník</b> máchnutí + hod štětky</div>
@@ -70,7 +78,7 @@ export function showMenu(onStart) {
       <div><b>Vylepšení:</b> obíhající kachnička 🦆</div>
       <div><b>P / Esc</b> pauza</div>
       <div><b>M</b> zvuk</div>
-    </div>
+    </div>`}
     <p class="best">Rekord: <b>${G.best.toLocaleString('cs-CZ')}</b> bodů</p>
     <button class="btn" id="start-btn">Zahájit směnu</button>
   `);
@@ -90,7 +98,7 @@ export function showUpgrades(choices, onPick, bonus = false) {
   }).join('');
   showOverlay(`
     <h1>${bonus ? 'BONUS ZA BOSSE' : `VLNA ${G.wave} VYŘÍZENA`}</h1>
-    <p>${bonus ? 'Boss poražen, vyber si ještě jedno vylepšení' : 'Pauza na kafe. Vyber si jedno vylepšení'} (klik nebo klávesa 1–3):</p>
+    <p>${bonus ? 'Boss poražen, vyber si ještě jedno vylepšení' : 'Pauza na kafe. Vyber si jedno vylepšení'} ${input.touchMode ? '(ťukni na kartu)' : '(klik nebo klávesa 1–3)'}:</p>
     <div class="cards">${cards}</div>
   `);
   document.querySelectorAll('.card').forEach(el => {

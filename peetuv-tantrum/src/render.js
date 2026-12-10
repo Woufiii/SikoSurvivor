@@ -5,6 +5,9 @@ import { MAP_W, MAP_H, S, solids, roomLabels, floorZone, DECOR, INTERIOR, FORKLI
 import { drawPeet, PEET_HEIGHT } from './peetSprite.js';
 import { duckPositions, toiletPosition } from './skills.js';
 import { drawHazards } from './hazards.js';
+import { IS_TOUCH, LOW_FX } from './device.js';
+import { input } from './input.js';
+const blur = v => (LOW_FX ? 0 : v);
 
 let canvas, ctx;
 let zoom = 1.8;
@@ -27,14 +30,15 @@ export function initRender(c) {
 }
 
 function resize() {
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  // na mobilu nižší rozlišení = plynulejší hra
+  const dpr = Math.min(IS_TOUCH ? 1.5 : 2, window.devicePixelRatio || 1);
   canvas.width = Math.floor(window.innerWidth * dpr);
   canvas.height = Math.floor(window.innerHeight * dpr);
   canvas.style.width = window.innerWidth + 'px';
   canvas.style.height = window.innerHeight + 'px';
   // "větší měřítko": zoom se přizpůsobí oknu, ale postavy jsou vždy velké
   const base = Math.min(window.innerWidth / 1280, window.innerHeight / 780);
-  zoom = Math.max(1.15, Math.min(2.6, base * 1.9)) * dpr;
+  zoom = (IS_TOUCH ? Math.max(0.72, Math.min(1.6, base * 1.9)) : Math.max(1.15, Math.min(2.6, base * 1.9))) * dpr;
 }
 
 // Dlouhé zdi rozsekáme na kousky, aby se správně řadily do hloubky s postavami
@@ -118,7 +122,7 @@ function shadeRgb(r, g, b, k) {
 function buildFloor() {
   floorZoom = zoom;
   // velká mapa: rozlišení podlahy omezíme, ať plátno nepřeroste paměť prohlížeče
-  floorRes = Math.min(zoom, 2.0);
+  floorRes = Math.min(zoom, LOW_FX ? 1.3 : 2.0);
   floorCache = document.createElement('canvas');
   floorCache.width = Math.ceil((ISO_MAX_X - ISO_MIN_X) * floorRes);
   floorCache.height = Math.ceil((ISO_MAX_Y - ISO_MIN_Y) * floorRes);
@@ -387,7 +391,7 @@ function drawSign(d) {
   ctx.closePath(); ctx.fill(); ctx.stroke();
   // podsvícení
   ctx.shadowColor = '#fef08a';
-  ctx.shadowBlur = 10;
+  ctx.shadowBlur = blur(10);
   const len = Math.hypot(b.x - a.x, b.y - a.y);
   ctx.translate(a.x, a.y - (d.z1 + d.z2) / 2);
   ctx.transform(1, 0.5, 0, 1, 0, 0);
@@ -980,7 +984,7 @@ function drawPentagram(p) {
   ctx.strokeStyle = `rgba(255,35,35,${0.55 + Math.sin(G.time * 6) * 0.2})`;
   ctx.lineWidth = 2.5;
   ctx.shadowColor = '#ff0000';
-  ctx.shadowBlur = 10;
+  ctx.shadowBlur = blur(10);
   ctx.beginPath();
   ctx.arc(0, 0, 38, 0, Math.PI * 2);
   ctx.stroke();
@@ -1540,7 +1544,7 @@ function drawForklift(f) {
   // oranžový maják
   const on = Math.floor(G.time * 4) % 2 === 0;
   ctx.fillStyle = on ? '#fbbf24' : '#92400e';
-  if (on) { ctx.shadowColor = '#fbbf24'; ctx.shadowBlur = 14; }
+  if (on) { ctx.shadowColor = '#fbbf24'; ctx.shadowBlur = blur(14); }
   ctx.beginPath(); ctx.arc(top.x, top.y - 5, 4, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
 }
@@ -1711,7 +1715,7 @@ function drawProjectile(pr) {
   switch (pr.kind) {
     case 'fireball':
       ctx.shadowColor = '#ff4500';
-      ctx.shadowBlur = 12;
+      ctx.shadowBlur = blur(12);
       ctx.fillStyle = '#ff4500';
       ctx.beginPath(); ctx.arc(0, 0, 6, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#ffd230';
@@ -1797,7 +1801,7 @@ function drawBeam(b) {
   ctx.save();
   ctx.lineCap = 'round';
   ctx.shadowColor = '#ff0000';
-  ctx.shadowBlur = 25;
+  ctx.shadowBlur = blur(25);
   ctx.strokeStyle = `rgba(255,30,30,${0.85 * t})`;
   ctx.lineWidth = 26 * b.width * t;
   ctx.beginPath(); ctx.moveTo(p1.x, p1.y - 45); ctx.lineTo(p2.x, p2.y - 18); ctx.stroke();
@@ -1988,8 +1992,8 @@ function drawVignette(W, H) {
 function drawBossBar(w) {
   const boss = G.enemies.find(e => e.def.boss && !e.dead);
   if (!boss) return;
-  const bw = Math.min(420, w * 0.6);
-  const x = (w - bw) / 2, y = 92;
+  const bw = Math.min(input.touchMode ? 300 : 420, w * 0.6);
+  const x = (w - bw) / 2, y = input.touchMode && w < 600 ? 172 : 92;
   ctx.fillStyle = 'rgba(15,20,30,0.9)';
   ctx.beginPath(); ctx.roundRect(x - 8, y - 22, bw + 16, 40, 8); ctx.fill();
   ctx.fillStyle = '#facc15';
@@ -2003,8 +2007,9 @@ function drawBossBar(w) {
 }
 
 function drawMinimap(w, h) {
-  const mw = 252, mh = 180;
-  const mx = w - mw - 16, my = h - mh - 16;
+  const small = input.touchMode;
+  const mw = small ? 112 : 252, mh = small ? 80 : 180;
+  const mx = w - mw - (small ? 12 : 16), my = small ? 66 : h - mh - 16;
   const sx = mw / MAP_W, sy = mh / MAP_H;
   ctx.fillStyle = 'rgba(15,20,30,0.85)';
   ctx.strokeStyle = 'rgba(255,210,48,0.5)';

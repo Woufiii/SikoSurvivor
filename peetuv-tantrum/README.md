@@ -19,6 +19,13 @@ Otevři `dist/index.html` (nebo `Peetuv_Tantrum.html` o složku výš) dvojklike
 | M | zvuk |
 | R | nová hra |
 
+## Mobil a tablet
+Na dotykovém zařízení se samo zapne dotykové ovládání (na PC se nic nemění):
+- levý palec kdekoli na levé půlce = joystick,
+- 🪠 nebo pravá půlka obrazovky (držet) = máchání štětkou, míří samo na nejbližšího nepřítele,
+- 💨 úskok, 🦆 kachní laser (po bossovi), ⏸ pauza, ⛶ celá obrazovka.
+Na mobilu je nižší rozlišení vykreslování, méně částic a bez rozmazaných září, aby hra běžela plynule.
+
 ## Zbraně
 - **Štětka** – základní zbraň od začátku. Každé máchnutí zároveň vyhodí štětku.
 - **Vrh záchodu** a **obíhající kachnička** – získáš je jako kartičku „NOVÁ ZBRAŇ“ při výběru vylepšení po vlně.

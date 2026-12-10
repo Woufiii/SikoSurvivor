@@ -107,8 +107,26 @@ export function tryDash(p) {
   spawnParticles(p.x, p.y, '#94a3b8', 8, 2);
 }
 
+// nejbližší živý nepřítel v dosahu (automatické míření na dotyk)
+function nearestTarget(p, maxD = 8) {
+  let best = null, bd = maxD * maxD;
+  for (const e of G.enemies) {
+    if (e.dead || e.hidden || e.scripted) continue;
+    const d = (e.x - p.x) ** 2 + (e.y - p.y) ** 2;
+    if (d < bd) { bd = d; best = e; }
+  }
+  return best;
+}
+
 // WASD je vztažené k obrazovce (W = nahoru na obrazovce)
 function moveInput() {
+  // dotykový joystick: směr na obrazovce převedený do světa
+  const j = input.joy;
+  if (input.touchMode && j.mag > 0.18) {
+    const wx = j.x + 2 * j.y, wy = 2 * j.y - j.x;
+    const l = Math.hypot(wx, wy);
+    if (l > 0) return { x: wx / l, y: wy / l };
+  }
   let ix = 0, iy = 0;
   if (isDown('KeyW', 'ArrowUp')) { ix -= 1; iy -= 1; }
   if (isDown('KeyS', 'ArrowDown')) { ix += 1; iy += 1; }
@@ -137,7 +155,9 @@ export function updatePlayer(p, dt, aim) {
     p.dashTime -= dt;
     moveEntity(p, p.dashX * 17 * dt, p.dashY * 17 * dt, p.r);
   } else if (p.moving) {
-    moveEntity(p, mv.x * p.speed * (p.slowMul ?? 1) * dt, mv.y * p.speed * (p.slowMul ?? 1) * dt, p.r);
+    const js = input.touchMode && input.joy.mag > 0 ? Math.min(1, 0.4 + input.joy.mag) : 1;
+    const sp = p.speed * (p.slowMul ?? 1) * js;
+    moveEntity(p, mv.x * sp * dt, mv.y * sp * dt, p.r);
     p.walk += dt * 12;
   }
   // odhození po zásahu
@@ -153,11 +173,16 @@ export function updatePlayer(p, dt, aim) {
     const dx = aim.x - p.x, dy = aim.y - p.y;
     const l = Math.hypot(dx, dy);
     if (l > 0.2) { p.faceX = dx / l; p.faceY = dy / l; }
+  } else if (input.touchMode && input.touchAttack && (p._tgt = nearestTarget(p))) {
+    // na mobilu míří máchání samo na nejbližšího nepřítele
+    const t = p._tgt;
+    const dx = t.x - p.x, dy = t.y - p.y, l = Math.hypot(dx, dy) || 1;
+    p.faceX = dx / l; p.faceY = dy / l;
   } else if (p.moving) {
     p.faceX = mv.x;
     p.faceY = mv.y;
   }
 
   // držené tlačítko = mlátí pořád dokola
-  if (input.attackHeld || isDown('Space', 'KeyJ')) tryAttack(p);
+  if (input.attackHeld || input.touchAttack || isDown('Space', 'KeyJ')) tryAttack(p);
 }

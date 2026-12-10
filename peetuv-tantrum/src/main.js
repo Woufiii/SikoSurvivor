@@ -16,6 +16,7 @@ import { pickUpgrades } from './upgrades.js';
 import { spawnParticles, addText, shake, updateEffects } from './effects.js';
 import { updateHUD, showMenu, hideOverlay, showUpgrades, showPause, showGameOver } from './hud.js';
 import { PENSIONER_START, PENSIONER_TARGET } from './map.js';
+import { setupTouch, updateTouchUI, enterFullscreen } from './touch.js';
 
 const canvas = document.getElementById('game');
 initRender(canvas);
@@ -210,6 +211,16 @@ setupInput(canvas, {
   }
 });
 
+setupTouch(canvas, {
+  onTap() {
+    initAudio();
+    if (G.mode === 'intro') skipIntro();
+  },
+  dash() { if (G.mode === 'play') tryDash(G.player); },
+  laser() { if (G.mode === 'play') tryLaser(G.player); },
+  pause() { togglePause(); }
+});
+
 // ---------- Herní smyčka ----------
 function update(dt) {
   G.time += dt;
@@ -269,6 +280,7 @@ function loop(now) {
   update(dt);
   draw();
   updateHUD();
+  updateTouchUI(G.player, G.mode);
   requestAnimationFrame(loop);
 }
 
@@ -278,7 +290,7 @@ G.forklift = createForklift();
 G.clerks = createClerks();
 resetProps();
 updateCamera(0, true);
-showMenu(newGame);
+showMenu(() => { if (input.touchMode) enterFullscreen(); newGame(); });
 requestAnimationFrame(loop);
 
 // pro testování z konzole

@@ -105,3 +105,78 @@ canvas { display: block; cursor: crosshair; }
 
 .card.weapon { border-color: #ef4444; background: #2b1d24; }
 .card.weapon .lvl { color: #f87171; font-weight: 800; }
+
+/* ---------- Mobil / dotyk ---------- */
+html, body { touch-action: none; overscroll-behavior: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+body { height: 100dvh; }
+#touch-ui { display: none; }
+body.touch #touch-ui { display: block; position: fixed; inset: 0; pointer-events: none; z-index: 12; }
+body.touch #touch-ui.hidden { display: none; }
+body.touch canvas { cursor: default; }
+#joy-base {
+  position: absolute; width: 124px; height: 124px; border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(255, 255, 255, 0.08); border: 2px solid rgba(255, 210, 48, 0.45);
+  opacity: 0; transition: opacity 0.12s;
+}
+#joy-base.on { opacity: 1; }
+#joy-knob {
+  position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(255, 210, 48, 0.75); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+.tbtn {
+  position: absolute; pointer-events: auto; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(18, 22, 32, 0.72); border: 2px solid rgba(255, 210, 48, 0.6);
+  color: #fff; font-family: inherit; line-height: 1; touch-action: none;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+}
+.tbtn.big { width: 92px; height: 92px; font-size: 40px; right: calc(22px + env(safe-area-inset-right)); bottom: calc(26px + env(safe-area-inset-bottom)); }
+.tbtn.big.on { background: rgba(255, 210, 48, 0.4); transform: scale(0.94); }
+.tbtn.mid { width: 64px; height: 64px; font-size: 28px; }
+#t-dash { right: calc(126px + env(safe-area-inset-right)); bottom: calc(22px + env(safe-area-inset-bottom)); }
+#t-dash.cd { opacity: 0.4; }
+#t-laser { right: calc(36px + env(safe-area-inset-right)); bottom: calc(130px + env(safe-area-inset-bottom)); border-color: #64748b; opacity: 0.55; }
+#t-laser.ready { opacity: 1; border-color: #ff2a2a; box-shadow: 0 0 18px #ff2a2a; animation: pulse 0.6s infinite alternate; }
+.tbtn.small { width: 42px; height: 42px; font-size: 18px; border-radius: 12px; top: calc(10px + env(safe-area-inset-top)); }
+#t-pause { left: 50%; margin-left: -48px; }
+#t-full { left: 50%; margin-left: 6px; }
+
+/* menší HUD na telefonu */
+body.touch #hud { top: calc(8px + env(safe-area-inset-top)); left: calc(8px + env(safe-area-inset-left)); right: calc(8px + env(safe-area-inset-right)); }
+body.touch .panel { padding: 6px 9px; border-radius: 10px; }
+body.touch .panel.left { width: 172px; }
+body.touch .brand { display: none; }
+body.touch .row { margin: 0 0 3px; gap: 12px; }
+body.touch .stat b { font-size: 15px; }
+body.touch .stat span { font-size: 8px; }
+body.touch .bar { height: 12px; margin-top: 3px; }
+body.touch .bar em { font-size: 8px; }
+body.touch .dash { display: none; }
+body.touch .panel.right { gap: 10px; }
+body.touch .combo { min-width: 0; font-size: 11px; }
+body.touch #banner-title { font-size: 30px; }
+body.touch #banner-sub { font-size: 13px; }
+body.touch .modal { padding: 16px; max-height: 92dvh; overflow-y: auto; touch-action: pan-y; }
+body.touch #overlay { touch-action: pan-y; }
+body.touch .modal h1 { font-size: 22px; }
+body.touch .modal p { font-size: 13px; margin-bottom: 10px; }
+body.touch .keys { grid-template-columns: repeat(2, 1fr); font-size: 12px; }
+body.touch .cards { gap: 8px; }
+body.touch .card { width: 150px; padding: 12px 8px 10px; }
+body.touch .card .icon { font-size: 26px; }
+body.touch .card .desc { font-size: 11px; }
+@media (max-width: 520px) {
+  body.touch .panel.left { width: 140px; }
+  body.touch .card { width: 100%; flex-direction: row; text-align: left; gap: 10px; }
+  body.touch .card .num { display: none; }
+  body.touch .keys { grid-template-columns: 1fr; }
+  .tbtn.small { width: 36px; height: 36px; font-size: 15px; }
+  #t-pause { margin-left: -40px; }
+  #t-full { margin-left: 4px; }
+}
+@media (max-height: 420px) {
+  body.touch .modal { padding: 12px; }
+  body.touch .modal .tag, body.touch .modal p:not(.best):nth-of-type(2) { display: none; }
+}
