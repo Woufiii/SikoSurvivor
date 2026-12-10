@@ -19,6 +19,11 @@ Otevři `dist/index.html` (nebo `Peetuv_Tantrum.html` o složku výš) dvojklike
 | M | zvuk |
 | R | nová hra |
 
+## Menu a žebříček
+Hra začíná hlavním menu (Spustit hru / Žebříček). Úvodní scéna nejde přeskočit.
+Po smrti se hráč v top 10 zapíše jménem. Společný žebříček běží přes Supabase,
+nastavení je v `ZEBRICEK_SUPABASE.md` a `src/config.js`. Bez nastavení se žebříček ukládá jen v prohlížeči.
+
 ## Mobil a tablet
 Na dotykovém zařízení se samo zapne dotykové ovládání (na PC se nic nemění):
 - levý palec kdekoli na levé půlce = joystick,

@@ -14,7 +14,8 @@ import { createClerks, updateClerks } from './clerks.js';
 import { startWave, updateWave } from './waves.js';
 import { pickUpgrades } from './upgrades.js';
 import { spawnParticles, addText, shake, updateEffects } from './effects.js';
-import { updateHUD, showMenu, hideOverlay, showUpgrades, showPause, showGameOver } from './hud.js';
+import { updateHUD, showMenu, hideOverlay, showUpgrades, showPause, showGameOver, showLeaderboard } from './hud.js';
+import { fetchTop, qualifies, submitScore, lastName } from './leaderboard.js';
 import { PENSIONER_START, PENSIONER_TARGET } from './map.js';
 import { setupTouch, updateTouchUI, enterFullscreen } from './touch.js';
 
@@ -65,15 +66,6 @@ function startIntro() {
   G.enemies.push(e);
   G.intro = { t: 0, pensioner: e, arrived: false };
   G.introSpeech = '';
-}
-
-function skipIntro() {
-  const it = G.intro;
-  if (!it || G.mode !== 'intro') return;
-  it.pensioner.x = PENSIONER_TARGET.x;
-  it.pensioner.y = PENSIONER_TARGET.y;
-  it.arrived = true;
-  it.t = Math.max(it.t, 3.2);
 }
 
 function updateIntro(dt) {
@@ -191,8 +183,8 @@ setupInput(canvas, {
   onKey(code) {
     initAudio();
     if (code === 'KeyM') { const m = toggleMute(); G.banner = { text: m ? 'ZVUK VYPNUT' : 'ZVUK ZAPNUT', life: 0.8 }; }
-    if (G.mode === 'menu' && code === 'Enter') { newGame(); return; }
-    if (G.mode === 'intro' && (code === 'Space' || code === 'Enter' || code === 'Escape')) { skipIntro(); return; }
+    if (G.mode === 'menu' && code === 'Enter' && document.getElementById('start-btn')) { newGame(); return; }
+    if (G.mode === 'intro') return; // úvodní scénu nejde přeskočit
     if (G.mode === 'upgrade' && ['Digit1', 'Digit2', 'Digit3'].includes(code)) { pickUpgrade(Number(code.slice(-1)) - 1); return; }
     if (G.mode === 'gameover' && G.modeTimer <= 0 && (code === 'Enter' || code === 'KeyR')) { newGame(); return; }
     if (code === 'Escape' || code === 'KeyP') { togglePause(); return; }
@@ -203,7 +195,7 @@ setupInput(canvas, {
   },
   onMouseDown(button) {
     initAudio();
-    if (G.mode === 'intro') { skipIntro(); return; }
+    if (G.mode === 'intro') return;
     if (G.mode === 'play' && button === 2) tryLaser(G.player);
   },
   onBlur() {
@@ -214,7 +206,6 @@ setupInput(canvas, {
 setupTouch(canvas, {
   onTap() {
     initAudio();
-    if (G.mode === 'intro') skipIntro();
   },
   dash() { if (G.mode === 'play') tryDash(G.player); },
   laser() { if (G.mode === 'play') tryLaser(G.player); },
@@ -265,7 +256,7 @@ function update(dt) {
   } else if (G.mode === 'gameover') {
     if (G.modeTimer > 0) {
       G.modeTimer -= dt;
-      if (G.modeTimer <= 0) showGameOver(G.newBest, newGame);
+      if (G.modeTimer <= 0) showGameOver(G.newBest, { onRestart: newGame, onMenu: openMenu, qualifies, submit: submitScore, lastName });
     }
   }
 
@@ -284,13 +275,21 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 
-// úvodní obrazovka: prodejna v pozadí
-G.player = createPlayer();
-G.forklift = createForklift();
-G.clerks = createClerks();
-resetProps();
-updateCamera(0, true);
-showMenu(() => { if (input.touchMode) enterFullscreen(); newGame(); });
+// hlavní menu: prodejna v pozadí
+function openMenu() {
+  G.mode = 'menu';
+  G.enemies = []; G.projectiles = []; G.pickups = []; G.texts = []; G.particles = [];
+  G.hazards = []; G.toilets = []; G.splashes = []; G.puddles = []; G.beams = []; G.slashes = [];
+  G.banner = null; G.intro = null; G.introSpeech = '';
+  G.player = createPlayer();
+  G.forklift = createForklift();
+  G.clerks = createClerks();
+  resetProps();
+  updateCamera(0, true);
+  showMenu(() => { if (input.touchMode) enterFullscreen(); newGame(); },
+    () => showLeaderboard(fetchTop, openMenu));
+}
+openMenu();
 requestAnimationFrame(loop);
 
 // pro testování z konzole

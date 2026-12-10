@@ -54,13 +54,15 @@ export function hideOverlay() {
   $('overlay').classList.add('hidden');
 }
 
-export function showMenu(onStart) {
+export function showMenu(onStart, onBoard) {
   showOverlay(`
-    <h1>PEETŮV TANTRUM</h1>
+    <div class="title-logo">PEETŮV<br><span>TANTRUM</span></div>
     <p class="tag">Arkádová mlátička z prodejny SIKO Koupelny</p>
-    <p>Peet stojí u žlutého pultu. Pak přijde důchodce se špinavým WC sedátkem a Peetovi
-    ruplo v kouli. Vyřiď vlnu za vlnou reklamujících zákazníků, řemeslníků i lidí, co chtějí
-    mluvit s vedoucím. Každá pátá vlna: <b>inspektor z centrály</b>.</p>
+    <div class="menu-btns">
+      <button class="btn" id="start-btn">▶ Spustit hru</button>
+      <button class="btn ghost" id="board-btn">🏆 Žebříček</button>
+    </div>
+    <details class="controls"><summary>Ovládání</summary>
     ${input.touchMode ? `<div class="keys touch-keys">
       <div><b>Levý palec</b> joystick, pohyb</div>
       <div><b>🪠 / pravá půlka</b> držet = máchání, míří samo</div>
@@ -79,10 +81,41 @@ export function showMenu(onStart) {
       <div><b>P / Esc</b> pauza</div>
       <div><b>M</b> zvuk</div>
     </div>`}
-    <p class="best">Rekord: <b>${G.best.toLocaleString('cs-CZ')}</b> bodů</p>
-    <button class="btn" id="start-btn">Zahájit směnu</button>
+    </details>
   `);
   $('start-btn').addEventListener('click', onStart);
+  $('board-btn').addEventListener('click', onBoard);
+}
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function boardTable(res, highlight) {
+  if (!res.rows.length) return '<p class="board-empty">Zatím nikdo. Buď první!</p>';
+  let marked = false;
+  const rows = res.rows.map((r, i) => {
+    const me = !marked && highlight && r.name === highlight.name && r.score === highlight.score;
+    if (me) marked = true;
+    const medal = ['🥇', '🥈', '🥉'][i] || `${i + 1}.`;
+    return `<tr class="${me ? 'me' : ''}"><td>${medal}</td><td class="nm">${esc(r.name)}</td><td>${Number(r.score).toLocaleString('cs-CZ')}</td><td>${Number(r.wave) || '–'}</td></tr>`;
+  }).join('');
+  return `<table class="board"><thead><tr><th></th><th>Jméno</th><th>Skóre</th><th>Vlna</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+function boardNote(res) {
+  if (res.error) return '<p class="board-note">⚠ Společný žebříček je teď nedostupný, ukazuju výsledky z tohoto zařízení.</p>';
+  if (!res.online) return '<p class="board-note">Výsledky z tohoto zařízení.</p>';
+  return '';
+}
+
+export async function showLeaderboard(fetchTop, onBack) {
+  showOverlay(`<h1>🏆 ŽEBŘÍČEK</h1><p class="board-empty">Načítám…</p>`);
+  const res = await fetchTop();
+  showOverlay(`
+    <h1>🏆 ŽEBŘÍČEK</h1>
+    ${boardTable(res)}
+    ${boardNote(res)}
+    <button class="btn" id="back-btn">← Zpět do menu</button>
+  `);
+  $('back-btn').addEventListener('click', onBack);
 }
 
 export function showUpgrades(choices, onPick, bonus = false) {
@@ -115,17 +148,44 @@ export function showPause(onResume) {
   $('resume-btn').addEventListener('click', onResume);
 }
 
-export function showGameOver(newBest, onRestart) {
-  showOverlay(`
+export async function showGameOver(newBest, { onRestart, onMenu, qualifies, submit, lastName }) {
+  const stats = `
     <h1>PEET TO ZABALIL</h1>
-    <p>Zákazníci vyhráli. Peet si jde sednout do Boss kanclu a dýchá do papírového sáčku.</p>
+    <p class="story">Zákazníci vyhráli. Peet si jde sednout do Boss kanclu a dýchá do papírového sáčku.</p>
     <div class="stats-grid">
       <div><span>Vlna</span><b>${G.wave}</b></div>
       <div><span>Vyřízeno</span><b>${G.kills}</b></div>
       <div><span>Skóre</span><b>${G.score.toLocaleString('cs-CZ')}</b></div>
-    </div>
-    <p class="best">${newBest ? '🏆 <b>Nový rekord!</b>' : `Rekord: <b>${G.best.toLocaleString('cs-CZ')}</b>`}</p>
-    <button class="btn" id="restart-btn">Další směna</button>
-  `);
-  $('restart-btn').addEventListener('click', onRestart);
+    </div>`;
+  const buttons = `<div class="menu-btns"><button class="btn" id="restart-btn">Další směna</button><button class="btn ghost" id="menu-btn">Menu</button></div>`;
+  const wire = () => { $('restart-btn').addEventListener('click', onRestart); $('menu-btn').addEventListener('click', onMenu); };
+  const score = G.score, wave = G.wave;
+  showOverlay(`${stats}<p class="board-empty">Kontroluju žebříček…</p>`);
+  const ok = await qualifies(score);
+  if (G.mode !== 'gameover') return;
+  if (!ok) {
+    showOverlay(`${stats}<p class="best">${newBest ? '🏆 <b>Nový osobní rekord!</b> ' : ''}Do top 10 to tentokrát nestačilo.</p>${buttons}`);
+    wire();
+    return;
+  }
+  showOverlay(`${stats}
+    <p class="tag">🏆 Jsi v top 10! Zapiš se do žebříčku:</p>
+    <form id="name-form" class="name-form" autocomplete="off">
+      <input id="name-input" maxlength="16" placeholder="Tvoje jméno" value="${esc(lastName())}" />
+      <button class="btn" type="submit" id="save-btn">Uložit</button>
+    </form>
+    <div class="menu-btns"><button class="btn ghost" id="skip-btn">Neukládat</button></div>`);
+  const inp = $('name-input');
+  if (!input.touchMode) { inp.focus(); inp.select(); }
+  $('skip-btn').addEventListener('click', () => { showOverlay(`${stats}${buttons}`); wire(); });
+  $('name-form').addEventListener('submit', async ev => {
+    ev.preventDefault();
+    if (!inp.value.trim()) { inp.focus(); return; }
+    $('save-btn').disabled = true;
+    $('save-btn').textContent = 'Ukládám…';
+    const res = await submit(inp.value, score, wave);
+    if (G.mode !== 'gameover') return;
+    showOverlay(`<h1>🏆 ŽEBŘÍČEK</h1>${boardTable(res, res.entry)}${boardNote(res)}${buttons}`);
+    wire();
+  });
 }

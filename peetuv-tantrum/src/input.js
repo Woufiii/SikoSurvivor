@@ -13,6 +13,8 @@ export const input = {
 
 export function setupInput(canvas, handlers) {
   window.addEventListener('keydown', e => {
+    // psaní do políčka (jméno do žebříčku) neovládá hru
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
     if (e.repeat) { input.keys[e.code] = true; return; }
     input.keys[e.code] = true;
