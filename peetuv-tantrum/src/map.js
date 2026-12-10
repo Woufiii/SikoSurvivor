@@ -173,6 +173,19 @@ export const DECOR = [
   { type: 'board', x1: 2.9, x2: 4.4, y: 6.25, z1: 14, z2: 32 }
 ].map(d => (d.type === 'sign' || d.type === 'board') ? { ...d, x1: d.x1 * S, x2: d.x2 * S, y: d.y * S } : pt(d));
 
+// Propagační plakáty a cedule na volných zdech (světové souřadnice roviny zdi).
+// axis 'y' = zeď rovnoběžná s osou x (rovina y = c), axis 'x' = rovina x = c
+export const POSTERS = [
+  { axis: 'y', c: 5.03, a1: 16.3, a2: 18.6, z1: 12, z2: 36, bg: '#facc15', fg: '#1e3a8a', title: 'AKCE −30 %', sub: 'na všechny vany', icon: 'vana' },
+  { axis: 'y', c: 5.03, a1: 23.95, a2: 25.05, z1: 10, z2: 36, bg: '#1e3a8a', fg: '#ffffff', title: 'NOVINKA', sub: 'obklady 2027', icon: 'tile' },
+  { axis: 'x', c: 14.39, a1: 20.0, a2: 22.3, z1: 12, z2: 36, bg: '#ffffff', fg: '#1e3a8a', title: 'SIKO', sub: 'koupelny snů', icon: 'kout' },
+  { axis: 'x', c: 14.39, a1: 22.8, a2: 24.9, z1: 12, z2: 36, bg: '#dc2626', fg: '#ffffff', title: 'SPLÁTKY 0 %', sub: 'bez navýšení', icon: 'percent' },
+  { axis: 'y', c: 25.24, a1: 5.4, a2: 7.9, z1: 12, z2: 34, bg: '#0ea5e9', fg: '#ffffff', title: 'SPRCHOVÉ KOUTY', sub: 'od 4 990 Kč', icon: 'kout' },
+  { axis: 'y', c: 25.24, a1: 9.9, a2: 12.1, z1: 12, z2: 34, bg: '#facc15', fg: '#111827', title: 'HLEDÁME KOLEGY', sub: 'prodavač/ka – nástup ihned', icon: 'people' },
+  { axis: 'y', c: 0.02, a1: 19.4, a2: 22.8, z1: 14, z2: 38, bg: '#facc15', fg: '#111827', title: 'POZOR VZV!', sub: 'jezdí tu vysokozdvižný vozík', icon: 'warn' },
+  { axis: 'y', c: 0.02, a1: 36.2, a2: 37.6, z1: 16, z2: 36, bg: '#2563eb', fg: '#ffffff', title: 'HELMA', sub: 'povinná', icon: 'helmet' }
+];
+
 // Vybavení uzavřených místností zázemí (bez kolizí, světové souřadnice)
 export const INTERIOR = [
   // kuchyňka: linka se dřezem, mikrovlnkou a kávovarem, horní skříňky, lednice, stůl se židlemi

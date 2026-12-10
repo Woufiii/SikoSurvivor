@@ -7,9 +7,19 @@ const GW = Math.ceil(MAP_W / CELL);
 const GH = Math.ceil(MAP_H / CELL);
 const N = GW * GH;
 
-let walkable = null;
-const dist = new Int32Array(N);
+// tři velikostní třídy (malí, velcí, obří) – každá má vlastní mřížku i pole vzdáleností,
+// aby se větší postavy nenaváděly do škvír, kterými neprojdou
+export const CLASS_RADIUS = [0.42, 0.6, 0.78];
+const walkables = [];
+const dists = CLASS_RADIUS.map(() => new Int32Array(N));
 const queue = new Int32Array(N);
+let walkable = null;
+let dist = dists[0];
+
+export function sizeClass(moveRadius) {
+  return moveRadius <= CLASS_RADIUS[0] ? 0 : moveRadius <= CLASS_RADIUS[1] ? 1 : 2;
+}
+function use(cls) { walkable = walkables[cls]; dist = dists[cls]; }
 
 const DIRS = [
   [1, 0], [-1, 0], [0, 1], [0, -1],
@@ -20,14 +30,16 @@ function cellX(x) { return Math.max(0, Math.min(GW - 1, Math.floor(x / CELL))); 
 function cellY(y) { return Math.max(0, Math.min(GH - 1, Math.floor(y / CELL))); }
 
 export function initGrid() {
-  walkable = new Uint8Array(N);
-  for (let gy = 0; gy < GH; gy++) {
-    for (let gx = 0; gx < GW; gx++) {
-      const cx = (gx + 0.5) * CELL;
-      const cy = (gy + 0.5) * CELL;
-      walkable[gy * GW + gx] = collides(cx, cy, 0.37) ? 0 : 1;
+  for (let k = 0; k < CLASS_RADIUS.length; k++) {
+    const w = new Uint8Array(N);
+    for (let gy = 0; gy < GH; gy++) {
+      for (let gx = 0; gx < GW; gx++) {
+        w[gy * GW + gx] = collides((gx + 0.5) * CELL, (gy + 0.5) * CELL, CLASS_RADIUS[k]) ? 0 : 1;
+      }
     }
+    walkables[k] = w;
   }
+  use(0);
 }
 
 function canStep(gx, gy, dx, dy) {
@@ -42,12 +54,17 @@ function canStep(gx, gy, dx, dy) {
 }
 
 export function updateField(tx, ty) {
+  for (let k = 0; k < CLASS_RADIUS.length; k++) { use(k); buildField(tx, ty); }
+  use(0);
+}
+
+function buildField(tx, ty) {
   dist.fill(-1);
   let sx = cellX(tx), sy = cellY(ty);
   if (!walkable[sy * GW + sx]) {
     // hráč stojí u zdi – najdi nejbližší průchozí buňku
     let found = false;
-    for (let r = 1; r <= 4 && !found; r++) {
+    for (let r = 1; r <= 8 && !found; r++) {
       for (let dy = -r; dy <= r && !found; dy++) {
         for (let dx = -r; dx <= r && !found; dx++) {
           const nx = sx + dx, ny = sy + dy;
@@ -77,7 +94,15 @@ export function updateField(tx, ty) {
 }
 
 // Směr, kterým má nepřítel jít k hráči (nebo null, když je v cílové buňce / mimo mapu)
-export function flowDirection(x, y) {
+export function flowDirection(x, y, cls = 0) {
+  use(cls);
+  const d = flowDir(x, y);
+  // když velká postava nemá ve své mřížce cestu, zkusí menší třídu
+  if (!d && cls > 0) return flowDirection(x, y, cls - 1);
+  return d;
+}
+
+function flowDir(x, y) {
   const gx = cellX(x), gy = cellY(y);
   const c = gy * GW + gx;
   let best = -1;

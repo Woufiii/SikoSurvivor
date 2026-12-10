@@ -32,6 +32,8 @@ export function updateHUD() {
   const dash = p.dashCd > 0 ? 'Úskok se dobíjí' : 'Úskok připraven';
   const wc = G.mode === 'play' && p.hasWc ? ` · 🚽 za ${Math.max(0, p.wcCd).toFixed(1)} s` : '';
   set('dash-ind', dash + wc);
+  set('timer', fmtTime(G.runTime || 0));
+  set('timer-box', G.mode === 'menu' ? 'menu' : '', 'className');
 
   // banner
   const b = $('banner');
@@ -56,7 +58,7 @@ export function hideOverlay() {
 
 export function showMenu(onStart, onBoard) {
   showOverlay(`
-    <div class="title-logo">PEETŮV<br><span>TANTRUM</span></div>
+    <div class="title-logo"><small>SIKO SURVIVOR:</small><br><span>ANGRY PEET</span></div>
     <p class="tag">Arkádová mlátička z prodejny SIKO Koupelny</p>
     <div class="menu-btns">
       <button class="btn" id="start-btn">▶ Spustit hru</button>
@@ -139,13 +141,28 @@ export function showUpgrades(choices, onPick, bonus = false) {
   });
 }
 
-export function showPause(onResume) {
+export function showPause(onResume, onQuit) {
   showOverlay(`
     <h1>PAUZA</h1>
-    <p>Peet se zhluboka nadechuje…</p>
-    <button class="btn" id="resume-btn">Pokračovat</button>
+    <p>Peet se zhluboka nadechuje… Čas: <b>${fmtTime(G.runTime || 0)}</b></p>
+    <div class="menu-btns">
+      <button class="btn" id="resume-btn">Pokračovat</button>
+      <button class="btn ghost" id="quit-btn">Ukončit hru</button>
+    </div>
+    <p class="board-note" id="quit-note"></p>
   `);
   $('resume-btn').addEventListener('click', onResume);
+  // ukončení chce druhé potvrzení, ať se to nestane omylem
+  let armed = false;
+  $('quit-btn').addEventListener('click', () => {
+    if (!armed) { armed = true; $('quit-btn').textContent = 'Opravdu ukončit?'; $('quit-note').textContent = 'Rozehraná hra se do žebříčku nezapíše.'; return; }
+    onQuit();
+  });
+}
+
+export function fmtTime(t) {
+  const m = Math.floor(t / 60), s = Math.floor(t % 60);
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
 export async function showGameOver(newBest, { onRestart, onMenu, qualifies, submit, lastName }) {
@@ -155,6 +172,7 @@ export async function showGameOver(newBest, { onRestart, onMenu, qualifies, subm
     <div class="stats-grid">
       <div><span>Vlna</span><b>${G.wave}</b></div>
       <div><span>Vyřízeno</span><b>${G.kills}</b></div>
+      <div><span>Čas</span><b>${fmtTime(G.runTime || 0)}</b></div>
       <div><span>Skóre</span><b>${G.score.toLocaleString('cs-CZ')}</b></div>
     </div>`;
   const buttons = `<div class="menu-btns"><button class="btn" id="restart-btn">Další směna</button><button class="btn ghost" id="menu-btn">Menu</button></div>`;

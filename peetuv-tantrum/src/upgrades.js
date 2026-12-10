@@ -18,7 +18,6 @@ export const UPGRADES = [
   { id: 'speed', icon: '👟', name: 'Pracovní boty', desc: 'Pohyb o 12 % rychlejší, úskok se dobíjí rychleji.', max: 3, apply: p => { p.speed *= 1.12; p.dashRate *= 0.85; } },
   { id: 'rage', icon: '💢', name: 'Krátká zápalná šňůra', desc: 'Zuřivost se plní o 35 % rychleji.', max: 3, req: p => p.hasLaser, apply: p => { p.rageMul *= 1.35; } },
   { id: 'laser', icon: '🔴', name: 'Rudý laser', desc: 'Laser je o 50 % silnější a širší.', max: 3, req: p => p.hasLaser, apply: p => { p.laserMul *= 1.5; } },
-  { id: 'steal', icon: '🧾', name: 'Vyřízená reklamace', desc: 'Každý vyřízený zákazník ti vrátí 3 zdraví.', max: 3, apply: p => { p.lifesteal += 3; } }
 ];
 
 export function pickUpgrades(taken, player, count = 3) {

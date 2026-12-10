@@ -1,7 +1,7 @@
 // Vykreslování (Canvas 2D, grafika kreslená kódem)
 import { G } from './state.js';
 import { worldToIso, isoToWorld, isoAngle, ISO_RADIUS, TILE_W, TILE_H } from './iso.js';
-import { MAP_W, MAP_H, S, solids, roomLabels, floorZone, DECOR, INTERIOR, FORKLIFT_PATH } from './map.js';
+import { MAP_W, MAP_H, S, solids, roomLabels, floorZone, DECOR, INTERIOR, POSTERS, FORKLIFT_PATH } from './map.js';
 import { drawPeet, PEET_HEIGHT } from './peetSprite.js';
 import { duckPositions, toiletPosition } from './skills.js';
 import { drawHazards } from './hazards.js';
@@ -731,6 +731,91 @@ function drawBoard(d) {
   ctx.restore();
 }
 
+// ----- plakáty na zdech -----
+function posterIcon(d) {
+  // kreslí se v jednotkovém čtverci (u doprava, v nahoru), spodní polovina plakátu
+  const c = d.fg;
+  switch (d.icon) {
+    case 'vana':
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0.18, 0.14, 0.64, 0.2);
+      ctx.fillStyle = '#93c5fd'; ctx.fillRect(0.22, 0.28, 0.56, 0.05);
+      ctx.fillStyle = c; ctx.fillRect(0.22, 0.08, 0.05, 0.07); ctx.fillRect(0.73, 0.08, 0.05, 0.07);
+      ctx.fillRect(0.7, 0.34, 0.03, 0.14);
+      break;
+    case 'tile':
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) {
+        ctx.fillStyle = ['#60a5fa', '#e0f2fe', '#facc15', '#93c5fd'][(i + j) % 4];
+        ctx.fillRect(0.12 + i * 0.19, 0.08 + j * 0.13, 0.17, 0.11);
+      }
+      break;
+    case 'kout':
+      ctx.fillStyle = 'rgba(147,197,253,0.6)'; ctx.fillRect(0.25, 0.06, 0.5, 0.45);
+      ctx.fillStyle = c; ctx.fillRect(0.25, 0.06, 0.03, 0.45); ctx.fillRect(0.72, 0.06, 0.03, 0.45); ctx.fillRect(0.25, 0.48, 0.5, 0.03);
+      ctx.fillStyle = '#e2e8f0'; for (let k = 0; k < 4; k++) ctx.fillRect(0.38 + k * 0.07, 0.15 + (k % 2) * 0.06, 0.015, 0.22);
+      break;
+    case 'percent':
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath(); ctx.ellipse(0.5, 0.28, 0.24, 0.2, 0, 0, Math.PI * 2); ctx.fill();
+      break;
+    case 'people':
+      for (let k = 0; k < 3; k++) {
+        ctx.fillStyle = k === 1 ? '#1e3a8a' : '#334155';
+        ctx.beginPath(); ctx.ellipse(0.3 + k * 0.2, 0.38, 0.05, 0.06, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillRect(0.24 + k * 0.2, 0.08, 0.12, 0.22);
+      }
+      break;
+    case 'warn':
+      ctx.fillStyle = '#111827';
+      ctx.beginPath(); ctx.moveTo(0.5, 0.52); ctx.lineTo(0.72, 0.1); ctx.lineTo(0.28, 0.1); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath(); ctx.moveTo(0.5, 0.44); ctx.lineTo(0.66, 0.14); ctx.lineTo(0.34, 0.14); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#111827'; ctx.fillRect(0.4, 0.2, 0.2, 0.1); ctx.fillRect(0.56, 0.2, 0.02, 0.18);
+      // šrafování po stranách
+      for (let k = 0; k < 6; k++) { ctx.fillStyle = k % 2 ? '#111827' : '#facc15'; ctx.fillRect(k / 6, 0, 1 / 6, 0.05); }
+      break;
+    case 'helmet':
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath(); ctx.ellipse(0.5, 0.18, 0.26, 0.26, 0, 0, Math.PI); ctx.fill();
+      ctx.fillRect(0.2, 0.16, 0.6, 0.05);
+      break;
+  }
+}
+
+function drawPoster(d) {
+  ctx.save();
+  faceTransform(d.axis, d.c + (d.axis === 'y' ? 0.01 : 0.01), d.a1, d.a2, d.z1 - 1, d.z2 + 1);
+  ctx.fillStyle = 'rgba(15,23,42,0.85)';
+  ctx.fillRect(0, 0, 1, 1);
+  ctx.restore();
+  ctx.save();
+  faceTransform(d.axis, d.c + 0.015, d.a1 + 0.05, d.a2 - 0.05, d.z1, d.z2);
+  ctx.fillStyle = d.bg;
+  ctx.fillRect(0, 0, 1, 1);
+  posterIcon(d);
+  // lesk
+  ctx.fillStyle = 'rgba(255,255,255,0.16)';
+  ctx.beginPath(); ctx.moveTo(0, 1); ctx.lineTo(0.3, 1); ctx.lineTo(0, 0.55); ctx.closePath(); ctx.fill();
+  ctx.restore();
+  // texty (zkosené podle zdi)
+  const mid = (d.a1 + d.a2) / 2;
+  const q = d.axis === 'y' ? worldToIso(mid, d.c) : worldToIso(d.c, mid);
+  const a = d.axis === 'y' ? worldToIso(d.a1, d.c) : worldToIso(d.c, d.a1);
+  const b = d.axis === 'y' ? worldToIso(d.a2, d.c) : worldToIso(d.c, d.a2);
+  const w = Math.abs(b.x - a.x) * 0.9;
+  const h = d.z2 - d.z1;
+  ctx.save();
+  ctx.translate(q.x, q.y - d.z1);
+  ctx.transform(1, d.axis === 'y' ? 0.5 : -0.5, 0, 1, 0, 0);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = d.fg;
+  ctx.font = `900 ${Math.max(4, Math.min(8, h * 0.26))}px sans-serif`;
+  ctx.fillText(d.title, 0, -h * 0.78, w);
+  ctx.font = `bold ${Math.max(3, Math.min(5, h * 0.16))}px sans-serif`;
+  ctx.fillText(d.sub, 0, -h * 0.6, w);
+  ctx.restore();
+}
+
 // ----- zázemí: kuchyňka, šatna, WC -----
 function drawCounter(it) {
   const { x, y, w, h } = it;
@@ -1113,6 +1198,46 @@ function drawGroundSkillFx() {
   }
 }
 
+// staré zažloutlé WC sedátko (důchodce ho reklamuje)
+function drawSeat(cx, cy, rot, k) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(rot);
+  ctx.scale(k, k);
+  // otevřené víko za sedátkem
+  ctx.fillStyle = '#d6d3c4';
+  ctx.strokeStyle = '#78716c'; ctx.lineWidth = 0.8;
+  ctx.beginPath(); ctx.ellipse(0, -9.5, 7.5, 5, 0, Math.PI, Math.PI * 2); ctx.lineTo(7.5, -8); ctx.lineTo(-7.5, -8); ctx.closePath(); ctx.fill(); ctx.stroke();
+  // pant
+  ctx.fillStyle = '#a8a29e';
+  ctx.fillRect(-6, -9.5, 12, 2.4);
+  ctx.fillStyle = '#57534e';
+  ctx.fillRect(-5, -9, 2, 1.4); ctx.fillRect(3, -9, 2, 1.4);
+  // prstenec s otvorem
+  const g = ctx.createRadialGradient(-2, -2, 1, 0, 0, 10);
+  g.addColorStop(0, '#fefce8'); g.addColorStop(1, '#e7dfb4');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 8.5, 10, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 0.8, 4.8, 6.3, 0, 0, Math.PI * 2);
+  ctx.fill('evenodd');
+  ctx.strokeStyle = '#a8a29e'; ctx.lineWidth = 0.9;
+  ctx.beginPath(); ctx.ellipse(0, 0, 8.5, 10, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(0, 0.8, 4.8, 6.3, 0, 0, Math.PI * 2); ctx.stroke();
+  // zažloutlé skvrny, hnědé fleky a prasklina
+  ctx.fillStyle = 'rgba(202,138,4,0.35)';
+  ctx.beginPath(); ctx.ellipse(-6, 3, 2.2, 3.5, 0.3, 0, Math.PI * 2); ctx.ellipse(5.5, 6, 2.4, 2, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#713f12';
+  ctx.beginPath(); ctx.arc(-6.4, -3, 1.3, 0, Math.PI * 2); ctx.arc(6.2, 1.5, 1.6, 0, Math.PI * 2); ctx.arc(1, 8.6, 1.1, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#57534e'; ctx.lineWidth = 0.7;
+  ctx.beginPath(); ctx.moveTo(6.5, -5); ctx.lineTo(7.8, -3); ctx.lineTo(6.9, -1.5); ctx.stroke();
+  // moucha
+  const t = (G.time || 0) * 7;
+  ctx.fillStyle = '#111827';
+  ctx.beginPath(); ctx.arc(Math.cos(t) * 11, -4 + Math.sin(t * 1.3) * 5, 0.9, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
 function drawHeldItem(kind, angle, s) {
   ctx.save();
   ctx.rotate(angle);
@@ -1136,11 +1261,7 @@ function drawHeldItem(kind, angle, s) {
       ctx.fillRect(3, -4, 8, 3);
       break;
     case 'sedatko':
-      ctx.strokeStyle = '#f8fafc';
-      ctx.lineWidth = 3.5;
-      ctx.beginPath(); ctx.ellipse(10, 0, 7, 9, 0.3, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = '#713f12';
-      ctx.beginPath(); ctx.arc(7, -2, 2.2, 0, Math.PI * 2); ctx.arc(13, 3, 2.6, 0, Math.PI * 2); ctx.fill();
+      drawSeat(12, 0, 0.3, 1.25);
       break;
     case 'kladivo':
       ctx.fillStyle = '#92400e';
@@ -1350,6 +1471,29 @@ const ENEMY_LOOK = {
       ctx.strokeStyle = '#d9a37e'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.arc(0, hy + 6 * s, 5 * s, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
     } }),
+  parta: e => ({ pants: e.color, shirt: e.color, skin: '#e8b48f', bodyW: 28, held: null, arms: true, armColor: e.color, armSize: 6,
+    torsoDetail: (bw, bh, top) => {
+      const s = e.scale;
+      // šusťáková teplákovka se třemi pruhy a zipem
+      ctx.fillStyle = '#f8fafc';
+      for (const sx of [-1, 1]) for (let k = 0; k < 3; k++) ctx.fillRect(sx * (bw / 2 - 2.2 * s - k * 1.6 * s) - 0.5 * s, top + 2 * s, 0.9 * s, bh - 4 * s);
+      ctx.fillStyle = 'rgba(255,255,255,0.18)';
+      ctx.fillRect(-bw / 2 + 4 * s, top + bh * 0.35, bw - 8 * s, 3 * s);
+      ctx.strokeStyle = 'rgba(15,23,42,0.6)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(0, top + 1 * s); ctx.lineTo(0, top + bh - 1 * s); ctx.stroke();
+      // břicho
+      ctx.fillStyle = 'rgba(0,0,0,0.12)';
+      ctx.beginPath(); ctx.ellipse(0, top + bh * 0.72, bw * 0.38, bh * 0.22, 0, 0, Math.PI * 2); ctx.fill();
+    },
+    headDetail: (hy, s) => {
+      // krátký sestřih a strniště
+      ctx.fillStyle = '#3f3f46';
+      ctx.beginPath(); ctx.arc(0, hy - 3 * s, 8.3 * s, Math.PI * 1.05, Math.PI * 1.95); ctx.fill();
+      ctx.fillStyle = 'rgba(63,63,70,0.35)';
+      ctx.beginPath(); ctx.arc(0, hy + 3 * s, 6.5 * s, 0.1 * Math.PI, 0.9 * Math.PI); ctx.fill();
+      ctx.strokeStyle = '#c08a64'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(0, hy + 6.5 * s, 5.5 * s, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+    } }),
   chodik: e => ({ pants: '#78716c', shirt: '#a8a29e', skin: '#fed7aa', bodyW: 15, held: null,
     torsoDetail: (bw, bh, top) => {
       ctx.fillStyle = '#78716c';
@@ -1528,19 +1672,55 @@ function drawForklift(f) {
   ctx.lineWidth = 2;
   for (const [cx, cy] of [[-0.4, -0.3], [0.4, -0.3], [-0.4, 0.3], [0.4, 0.3]]) {
     const c = worldToIso(f.x + cx * (alongX ? 1 : 0.8), f.y + cy * (alongX ? 1 : 1.2));
-    ctx.beginPath(); ctx.moveTo(c.x, c.y - 20); ctx.lineTo(c.x, c.y - 50); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(c.x, c.y - 20); ctx.lineTo(c.x, c.y - 62); ctx.stroke();
   }
-  // řidič
-  ctx.fillStyle = '#f97316';
-  ctx.fillRect(top.x - 6, top.y - 38, 12, 14);
-  ctx.fillStyle = '#fed7aa';
-  ctx.beginPath(); ctx.arc(top.x, top.y - 43, 5, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#facc15';
-  ctx.beginPath(); ctx.arc(top.x, top.y - 46, 5, Math.PI, Math.PI * 2); ctx.fill();
+  // skladník za volantem: helma, reflexní vesta, ruce na volantu
+  {
+    const sx = f.faceX - f.faceY >= 0 ? 1 : -1; // kam je natočený (vlevo/vpravo na obrazovce)
+    ctx.save();
+    ctx.translate(top.x, top.y - 20); ctx.scale(1.3, 1.3); ctx.translate(-top.x, -(top.y - 20));
+    const bx = top.x - sx * 3, by = top.y - 20;
+    // sedadlo
+    ctx.fillStyle = '#1f2937';
+    ctx.fillRect(bx - 7, by - 2, 14, 3);
+    ctx.fillRect(bx - sx * 7 - 1.5, by - 16, 3, 15);
+    // nohy (pokrčené)
+    ctx.fillStyle = '#1e3a8a';
+    ctx.fillRect(bx - 4, by - 4, 8, 3);
+    ctx.fillRect(bx + sx * 3, by - 4, sx * 5, 6);
+    // trup s vestou
+    ctx.fillStyle = '#334155';
+    ctx.beginPath(); ctx.roundRect(bx - 6, by - 19, 12, 16, 3); ctx.fill();
+    ctx.fillStyle = '#f97316';
+    ctx.fillRect(bx - 6, by - 18, 4.5, 14); ctx.fillRect(bx + 1.5, by - 18, 4.5, 14);
+    ctx.fillStyle = '#e5e7eb';
+    ctx.fillRect(bx - 6, by - 10, 12, 1.6); ctx.fillRect(bx - 6, by - 6.5, 12, 1.6);
+    // volant
+    const wx = bx + sx * 8, wy = by - 12;
+    ctx.strokeStyle = '#111827'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(wx, wy + 6); ctx.lineTo(wx - sx * 1, wy + 13); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(wx, wy, 2, 4.5, sx * 0.35, 0, Math.PI * 2); ctx.stroke();
+    // ruka na volantu
+    ctx.strokeStyle = '#fed7aa'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+    const wob = Math.sin(G.time * 6) * 0.8;
+    ctx.beginPath(); ctx.moveTo(bx + sx * 3, by - 15); ctx.lineTo(bx + sx * 6, by - 11); ctx.lineTo(wx, wy + wob); ctx.stroke();
+    ctx.lineCap = 'butt';
+    // hlava s helmou
+    ctx.fillStyle = '#fed7aa';
+    ctx.beginPath(); ctx.arc(bx, by - 24, 5.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(bx + sx * 1.5, by - 25, 1.4, 1.6);
+    ctx.fillStyle = '#7c2d12';
+    ctx.fillRect(bx + sx * 0.5 - (sx < 0 ? 3 : 0), by - 21.5, 3, 1); // knírek
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath(); ctx.arc(bx, by - 26, 5.8, Math.PI, Math.PI * 2); ctx.fill();
+    ctx.fillRect(bx - 6.5 + (sx > 0 ? 2 : 0), by - 26.5, 11, 1.8);
+    ctx.restore();
+  }
   // střecha je posunutá nahoru o výšku kabiny
   ctx.save();
-  ctx.translate(0, -50);
-  drawIsoBox(f.x - 0.5, f.y - 0.45, 1.0, 0.9, 2, '#1e293b', '#0f172a', '#0f172a');
+  ctx.translate(0, -62);
+  drawIsoBox(f.x - 0.5, f.y - 0.45, 1.0, 0.9, 2, 'rgba(30,41,59,0.85)', '#0f172a', '#0f172a');
   // oranžový maják
   const on = Math.floor(G.time * 4) % 2 === 0;
   ctx.fillStyle = on ? '#fbbf24' : '#92400e';
@@ -1879,6 +2059,11 @@ export function draw() {
     if (d.type === 'sign' && inView((d.x1 + d.x2) / 2, d.y)) list.push({ d: d.x2 + d.y + 0.05, f: () => drawSign(d) });
     if (d.type === 'board' && inView((d.x1 + d.x2) / 2, d.y)) list.push({ d: d.x2 + d.y + 0.1, f: () => drawBoard(d) });
   }
+  for (const d of POSTERS) {
+    const mid = (d.a1 + d.a2) / 2;
+    const cx = d.axis === 'y' ? mid : d.c, cy = d.axis === 'y' ? d.c : mid;
+    if (inView(cx, cy)) list.push({ d: d.axis === 'y' ? d.a2 + d.c + 0.1 : d.c + d.a2 + 0.1, f: () => drawPoster(d) });
+  }
   for (const it of INTERIOR) {
     const w = it.w || 0.4, h = it.h || 0.4;
     if (inView(it.x + w / 2, it.y + h / 2)) list.push({ d: it.x + w + it.y + h - 0.4, f: () => drawInterior(it) });
@@ -1924,6 +2109,10 @@ export function draw() {
   }
   for (const c of G.clerks || []) {
     if (c.speech) { const cp = worldToIso(c.x, c.y); drawBubble(cp.x, cp.y - 52, c.speech); }
+  }
+  if (G.forklift && G.forklift.speech) {
+    const fq = worldToIso(G.forklift.x, G.forklift.y);
+    drawBubble(fq.x, fq.y - 74, G.forklift.speech);
   }
   if (G.introSpeech) {
     drawBubble(pIso.x, pIso.y - (PEET_HEIGHT + 6) * p.scale, G.introSpeech);

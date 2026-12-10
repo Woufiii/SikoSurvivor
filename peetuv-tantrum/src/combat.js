@@ -18,9 +18,11 @@ function gainRage(amount) {
 }
 
 // ---------- Hráč ----------
-export function hurtPlayer(dmg, fromX, fromY) {
+// minDmg: rány od nepřátel jsou aspoň za 25 (vozík si nese vlastní hodnotu)
+export function hurtPlayer(dmg, fromX, fromY, minDmg = 25) {
   const p = G.player;
   if (!p || p.invuln > 0 || G.mode !== 'play') return;
+  dmg = Math.max(minDmg, dmg);
   const real = Math.max(1, Math.round(dmg * p.armor));
   p.hp -= real;
   p.invuln = 0.55;
@@ -70,12 +72,17 @@ function killEnemy(e, dirX, dirY) {
   addText(e.x, e.y - 0.3, `+${gained}`, '#ffd230', e.def.boss ? 22 : 15);
   spawnParticles(e.x, e.y, e.color, 18, 5);
   gainRage(e.def.boss ? 60 : 10);
-  if (p.lifesteal > 0) p.hp = Math.min(p.maxHp, p.hp + p.lifesteal);
   G.hitstop = e.def.boss ? 0.25 : 0.045;
   shake(e.def.boss ? 22 : 6);
   playSound('kill');
   e.speech = e.def.deathLines[Math.floor(Math.random() * e.def.deathLines.length)];
   e.speechTimer = 1.2;
+  // zbytek party se naštve
+  if (e.groupId) {
+    for (const o of G.enemies) {
+      if (o !== e && !o.dead && o.groupId === e.groupId) { o.speech = 'Sejměte ho!'; o.speechTimer = 1.6; }
+    }
+  }
   if (e.def.boss && !p.hasLaser) {
     // po prvním bossovi se odemkne kachní laser
     p.hasLaser = true;

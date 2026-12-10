@@ -1,7 +1,7 @@
 // Zákazníci (nepřátelé) a jejich chování
 import { G } from './state.js';
 import { moveEntity, collides, hasLineOfSight } from './physics.js';
-import { flowDirection } from './pathfinding.js';
+import { flowDirection, sizeClass } from './pathfinding.js';
 import { hurtPlayer, spawnProjectile } from './combat.js';
 import { playSound } from './audio.js';
 import { spawnParticles } from './effects.js';
@@ -10,21 +10,21 @@ import { updateBoss } from './bosses.js';
 export const ENEMY_TYPES = {
   zakaznik: {
     name: 'Reklamující zákazník',
-    hp: 4, speed: 2.5, r: 0.4, dmg: 8, reach: 0.75, windup: 0.5, cooldown: 1.1, score: 100,
+    hp: 4, speed: 2.5, r: 0.4, dmg: 25, reach: 0.75, windup: 0.5, cooldown: 1.1, score: 100,
     colors: ['#38bdf8', '#a78bfa', '#34d399', '#fb7185', '#60a5fa', '#2dd4bf'],
     lines: ['Chci reklamovat!', 'Tohle mi teče!', 'Máte to skladem?', 'Kde je pokladna?'],
     deathLines: ['Už jdu pryč!', 'Au!', 'Nakoupím jinde!']
   },
   remeslnik: {
     name: 'Řemeslník',
-    hp: 3, speed: 3.7, r: 0.38, dmg: 6, reach: 0.7, windup: 0.32, cooldown: 0.8, score: 120,
+    hp: 3, speed: 3.7, r: 0.38, dmg: 25, reach: 0.7, windup: 0.32, cooldown: 0.8, score: 120,
     colors: ['#f97316'],
     lines: ['Mám to na fakturu!', 'Dělám to třicet let!', 'Sleva pro firmy?'],
     deathLines: ['Zavolám šéfovi!', 'Au, fuj!']
   },
   karen: {
     name: 'Chci mluvit s vedoucím',
-    hp: 4, speed: 2.2, r: 0.4, dmg: 9, ranged: true, keep: 4.5, windup: 0.65, cooldown: 2.0, score: 180,
+    hp: 4, speed: 2.2, r: 0.4, dmg: 25, ranged: true, keep: 4.5, windup: 0.65, cooldown: 2.0, score: 180,
     projectile: 'katalog', projSpeed: 7.5,
     colors: ['#e879f9', '#f472b6'],
     lines: ['Chci mluvit s vedoucím!', 'Napíšu recenzi!', 'To je skandál!'],
@@ -32,7 +32,7 @@ export const ENEMY_TYPES = {
   },
   duchodce: {
     name: 'Důchodce se sedátkem',
-    hp: 8, speed: 1.6, r: 0.42, dmg: 14, reach: 0.8, windup: 0.7, cooldown: 1.4, score: 200,
+    hp: 8, speed: 1.6, r: 0.42, dmg: 27, reach: 0.8, windup: 0.7, cooldown: 1.4, score: 200,
     projectile: 'sedatko', projSpeed: 6, throwChance: 0.35, kbResist: 0.6,
     colors: ['#78716c'],
     lines: ['Máte tohle sedátko?', 'Za mých časů...', 'Já tu byl první!'],
@@ -40,7 +40,7 @@ export const ENEMY_TYPES = {
   },
   inspektor: {
     name: 'Inspektor z centrály',
-    hp: 50, speed: 2.1, r: 0.6, dmg: 20, reach: 1.0, windup: 0.75, cooldown: 1.0, score: 2000,
+    hp: 50, speed: 2.1, r: 0.6, dmg: 30, reach: 1.0, windup: 0.75, cooldown: 1.0, score: 2000,
     boss: true, scale: 1.55, kbResist: 0.25, charge: true, chargeSpeed: 10, chargeMin: 3, chargeMax: 8,
     colors: ['#1e293b'],
     lines: ['Kontrola z centrály!', 'Kde máte výkazy?!'],
@@ -50,7 +50,7 @@ export const ENEMY_TYPES = {
   // ---------- další běžní nepřátelé ----------
   gangster: {
     name: 'Týpek se zlatým řetězem',
-    hp: 10, speed: 1.9, r: 0.5, dmg: 12, reach: 0.8, windup: 0.55, cooldown: 1.2, score: 250,
+    hp: 10, speed: 1.9, r: 0.5, dmg: 28, reach: 0.8, windup: 0.55, cooldown: 1.2, score: 250,
     kbResist: 0.45, charge: true, chargeSpeed: 8.5, chargeMin: 2.5, chargeMax: 5.5, chargeShout: 'Uhni, kámo!',
     colors: ['#111827'],
     lines: ['Co čumíš?', 'Máš problém, kámo?', 'Tohle je moje prodejna!'],
@@ -58,15 +58,23 @@ export const ENEMY_TYPES = {
   },
   chodik: {
     name: 'Důchodce s chodítkem',
-    hp: 7, speed: 1.0, r: 0.45, dmg: 16, reach: 0.9, windup: 0.6, cooldown: 1.4, score: 180,
+    hp: 7, speed: 1.0, r: 0.45, dmg: 28, reach: 0.9, windup: 0.6, cooldown: 1.4, score: 180,
     kbResist: 0.15, sprinter: true,
     colors: ['#a8a29e'],
     lines: ['Uhni, mladej!', 'Já mám přednost!', 'Kde jsou tu lavičky?'],
     deathLines: ['Moje kyčel!', 'Zavolám vnukovi!']
   },
+  parta: {
+    name: 'Parta v teplákovkách',
+    hp: 12, speed: 2.1, r: 0.5, dmg: 25, reach: 0.8, windup: 0.5, cooldown: 1.2, score: 220,
+    kbResist: 0.5, group: true,
+    colors: ['#7c3aed', '#0f766e', '#b91c1c', '#1d4ed8', '#15803d'],
+    lines: ['More, to proč není zadarmo?', 'Na něj!'],
+    deathLines: ['Au, more!', 'Moje tepláky!']
+  },
   ochranka: {
     name: 'Ochranka',
-    hp: 6, speed: 2.9, r: 0.42, dmg: 10, reach: 0.75, windup: 0.4, cooldown: 0.9, score: 150,
+    hp: 6, speed: 2.9, r: 0.42, dmg: 25, reach: 0.75, windup: 0.4, cooldown: 0.9, score: 150,
     colors: ['#0f172a'],
     lines: ['Pane, pojďte s námi.', 'Ochranka!'],
     deathLines: ['Potřebuju posily…']
@@ -75,7 +83,7 @@ export const ENEMY_TYPES = {
   // ---------- bossové (střídají se každou 5. vlnu) ----------
   obkladac: {
     name: 'Mistr obkladač',
-    hp: 110, speed: 1.8, r: 0.65, dmg: 18, reach: 1.0, windup: 0.6, cooldown: 0.8, score: 3000,
+    hp: 110, speed: 1.8, r: 0.65, dmg: 32, reach: 1.0, windup: 0.6, cooldown: 0.8, score: 3000,
     boss: true, bossAi: true, scale: 1.6, kbResist: 0.2, atkCd: 2.2,
     attacks: ['tileFan', 'tileFan', 'glue'],
     colors: ['#1d4ed8'],
@@ -84,7 +92,7 @@ export const ENEMY_TYPES = {
   },
   reklamace: {
     name: 'Paní Reklamace',
-    hp: 120, speed: 2.0, r: 0.6, dmg: 16, reach: 1.4, windup: 0.5, cooldown: 0.8, score: 3500,
+    hp: 120, speed: 2.0, r: 0.6, dmg: 32, reach: 1.4, windup: 0.5, cooldown: 0.8, score: 3500,
     boss: true, bossAi: true, scale: 1.55, kbResist: 0.25, atkCd: 2.0,
     attacks: ['shockwave', 'summon', 'shockwave'],
     colors: ['#be185d'],
@@ -93,7 +101,7 @@ export const ENEMY_TYPES = {
   },
   instalater: {
     name: 'Havarijní instalatér',
-    hp: 140, speed: 2.2, r: 0.62, dmg: 18, reach: 1.1, windup: 0.55, cooldown: 0.8, score: 4000,
+    hp: 140, speed: 2.2, r: 0.62, dmg: 35, reach: 1.1, windup: 0.55, cooldown: 0.8, score: 4000,
     boss: true, bossAi: true, scale: 1.6, kbResist: 0.2, atkCd: 2.0,
     attacks: ['spin', 'geysers', 'geysers'],
     colors: ['#dc2626'],
@@ -102,7 +110,7 @@ export const ENEMY_TYPES = {
   },
   robovana: {
     name: 'Robo-vana 3000',
-    hp: 160, speed: 2.0, r: 0.8, dmg: 20, reach: 1.0, windup: 0.5, cooldown: 0.8, score: 5000,
+    hp: 160, speed: 2.0, r: 0.8, dmg: 36, reach: 1.0, windup: 0.5, cooldown: 0.8, score: 5000,
     boss: true, bossAi: true, scale: 1, kbResist: 0.1, atkCd: 1.8, foam: true, custom: 'robovana',
     attacks: ['ram', 'spray', 'ram'],
     colors: ['#f8fafc'],
@@ -111,7 +119,7 @@ export const ENEMY_TYPES = {
   },
   reditel: {
     name: 'Generální ředitel',
-    hp: 200, speed: 2.3, r: 0.62, dmg: 22, reach: 1.0, windup: 0.5, cooldown: 0.8, score: 8000,
+    hp: 200, speed: 2.3, r: 0.62, dmg: 40, reach: 1.0, windup: 0.5, cooldown: 0.8, score: 8000,
     boss: true, bossAi: true, scale: 1.65, kbResist: 0.15, atkCd: 2.0, phase2: true,
     attacks: ['burst', 'security', 'burst'],
     attacks2: ['burst', 'teleport', 'teleport', 'security'],
@@ -171,7 +179,32 @@ export function startWindup(e, kind, time) {
 }
 
 export function walkToward(e, dirX, dirY, speed, dt) {
+  // zaseknutý nepřítel chvíli uhýbá bokem, aby se vymotal ze dveří / z davu
+  if (e.sideT > 0) {
+    e.sideT -= dt;
+    let sx = dirX * 0.35 - dirY * e.sideS, sy = dirY * 0.35 + dirX * e.sideS;
+    const l = Math.hypot(sx, sy) || 1;
+    dirX = sx / l; dirY = sy / l;
+  }
+  if (e.ghostT > 0) e.ghostT -= dt;
+  const ox = e.x, oy = e.y;
   const res = moveEntity(e, dirX * speed * dt, dirY * speed * dt, e.r * 0.95);
+  const moved = Math.hypot(e.x - ox, e.y - oy);
+  if (speed > 0.3 && moved < speed * dt * 0.3) {
+    e.blockT = (e.blockT || 0) + dt;
+    if (e.blockT > 0.45) { e.blockT = 0; e.sideT = 0.5; e.sideS = e.sideS === 1 ? -1 : 1; e.ghostT = 1.2; }
+  } else {
+    e.blockT = Math.max(0, (e.blockT || 0) - dt * 0.5);
+  }
+  // přešlapování na místě (směr se střídá tam a zpět): kontrola posunu za 0,9 s
+  e.chkT = (e.chkT || 0) + dt;
+  if (e.chkX === undefined) { e.chkX = e.x; e.chkY = e.y; }
+  if (e.chkT > 0.9) {
+    if (speed > 0.3 && Math.hypot(e.x - e.chkX, e.y - e.chkY) < speed * e.chkT * 0.2 && !(e.sideT > 0)) {
+      e.sideT = 0.6; e.sideS = e.sideS === 1 ? -1 : 1; e.ghostT = 1.2;
+    }
+    e.chkT = 0; e.chkX = e.x; e.chkY = e.y;
+  }
   e.moving = res.movedX || res.movedY;
   if (e.moving) e.walk += dt * 10;
 }
@@ -180,7 +213,7 @@ export function chaseDir(e, p, d) {
   if (d < 3.5 && hasLineOfSight(e.x, e.y, p.x, p.y)) {
     return { x: (p.x - e.x) / d, y: (p.y - e.y) / d };
   }
-  return flowDirection(e.x, e.y) || { x: (p.x - e.x) / (d || 1), y: (p.y - e.y) / (d || 1) };
+  return flowDirection(e.x, e.y, sizeClass(e.r * 0.95)) || { x: (p.x - e.x) / (d || 1), y: (p.y - e.y) / (d || 1) };
 }
 
 export function updateEnemies(dt) {
@@ -199,6 +232,11 @@ export function updateEnemies(dt) {
     }
 
     if (e.dead) { e.deadTimer += dt; continue; }
+    // parta na sebe pořád pokřikuje
+    if (e.def.group && G.mode === 'play' && !e.speech && Math.random() < dt * 0.18) {
+      e.speech = e.def.lines[Math.floor(Math.random() * e.def.lines.length)];
+      e.speechTimer = 1.6;
+    }
     if (e.scripted || G.mode !== 'play') { e.moving = false; continue; }
 
     const dx = p.x - e.x, dy = p.y - e.y;
@@ -281,6 +319,8 @@ export function updateEnemies(dt) {
     const a = alive[i];
     for (let j = i + 1; j < alive.length; j++) {
       const b = alive[j];
+      // zaseknutí se mohou chvíli protáhnout davem (jinak se ucpou dveře)
+      if (a.ghostT > 0 || b.ghostT > 0) continue;
       const dx = b.x - a.x, dy = b.y - a.y;
       const d = Math.hypot(dx, dy);
       const min = a.r + b.r;

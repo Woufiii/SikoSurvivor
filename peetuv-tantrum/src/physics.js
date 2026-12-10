@@ -13,6 +13,18 @@ export function collides(nx, ny, radius = 0.44) {
   return false;
 }
 
+// Jak hluboko je kruh zaražený do překážek (0 = volno)
+function penetration(nx, ny, radius) {
+  let worst = 0;
+  for (const s of solids) {
+    const cx = Math.max(s.x, Math.min(nx, s.x + s.w));
+    const cy = Math.max(s.y, Math.min(ny, s.y + s.h));
+    const d = Math.hypot(nx - cx, ny - cy);
+    if (d < radius) worst = Math.max(worst, radius - d);
+  }
+  return worst;
+}
+
 // Pohyb po podkrocích, aby nikdo neproskočil tenkou zdí. Klouže podél zdí.
 export function moveEntity(ent, dx, dy, radius = 0.44) {
   const dist = Math.hypot(dx, dy);
@@ -22,7 +34,15 @@ export function moveEntity(ent, dx, dy, radius = 0.44) {
   const sy = dy / steps;
   let movedX = false;
   let movedY = false;
+  // kdo už vězí ve zdi (odstrčení, spawn), smí se pohnout, pokud se tím vyprošťuje
+  const stuckIn = collides(ent.x, ent.y, radius) && ent.x > 0.45 && ent.y > 0.45 && ent.x < MAP_W - 0.55 && ent.y < MAP_H - 0.55;
   for (let i = 0; i < steps; i++) {
+    if (stuckIn) {
+      const pen = penetration(ent.x, ent.y, radius);
+      if (sx !== 0 && penetration(ent.x + sx, ent.y, radius) < pen) { ent.x += sx; movedX = true; }
+      if (sy !== 0 && penetration(ent.x, ent.y + sy, radius) < penetration(ent.x, ent.y, radius)) { ent.y += sy; movedY = true; }
+      continue;
+    }
     if (sx !== 0 && !collides(ent.x + sx, ent.y, radius)) { ent.x += sx; movedX = true; }
     if (sy !== 0 && !collides(ent.x, ent.y + sy, radius)) { ent.y += sy; movedY = true; }
   }

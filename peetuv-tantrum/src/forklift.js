@@ -12,15 +12,35 @@ export const FORKLIFT_RULES = {
   dmgEnemy: 6
 };
 
+// skladník ráčkuje (ʁ = ráčkované R)
+const DRIVER_LINES = [
+  'Pozoʁ, jedu s paletou!',
+  'Uhni, ty kʁávo!',
+  'Tʁi sta kilo dlažby, bacha!',
+  'Kdo mi zase zapaʁkoval u ʁampy?',
+  'ʁychle, ʁychle, mám ʁozvoz!',
+  'Vʁʁʁ… to je motoʁ, ne já!',
+  'Kde je zase ta žlutá paleta, sakʁa?'
+];
+const HIT_LINES = ['Bʁzdy nefungujou!', 'Pʁomiň, kámo!', 'Já tʁoubil!'];
+
 export function createForklift() {
   const s = FORKLIFT_PATH[0];
-  return { x: s.x, y: s.y, idx: 1, dirSign: 1, wait: 2, speed: 4.2, faceX: 0, faceY: -1, beep: 0, r: 0.8 };
+  return { x: s.x, y: s.y, idx: 1, dirSign: 1, wait: 2, speed: 4.2, faceX: 0, faceY: -1, beep: 0, r: 0.8, speech: '', speechT: 0, talkCd: 3 };
 }
+
+function say(f, text, t = 2.4) { f.speech = text; f.speechT = t; }
 
 export function updateForklift(dt) {
   const f = G.forklift;
   if (!f) return;
   f.beep -= dt;
+  if (f.speechT > 0) { f.speechT -= dt; if (f.speechT <= 0) f.speech = ''; }
+  f.talkCd -= dt;
+  if (f.talkCd <= 0 && !f.speech) {
+    say(f, DRIVER_LINES[Math.floor(Math.random() * DRIVER_LINES.length)]);
+    f.talkCd = 5 + Math.random() * 5;
+  }
   if (f.wait > 0) { f.wait -= dt; return; }
   const t = FORKLIFT_PATH[f.idx];
   const dx = t.x - f.x, dy = t.y - f.y;
@@ -46,10 +66,11 @@ export function updateForklift(dt) {
   const hx = f.x + f.faceX * 0.5, hy = f.y + f.faceY * 0.5;
   const p = G.player;
   if (FORKLIFT_RULES.hurtPlayer && Math.hypot(p.x - hx, p.y - hy) < 0.9 + p.r && p.invuln <= 0) {
-    hurtPlayer(FORKLIFT_RULES.dmgPlayer, f.x, f.y);
+    hurtPlayer(FORKLIFT_RULES.dmgPlayer, f.x, f.y, 0);
     p.kbx += f.faceX * 10;
     p.kby += f.faceY * 10;
     addText(p.x, p.y, 'PÍÍÍP!', '#facc15', 16);
+    say(f, HIT_LINES[Math.floor(Math.random() * HIT_LINES.length)], 1.8);
     shake(10);
   }
   for (const e of G.enemies) {

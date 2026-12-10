@@ -218,3 +218,24 @@ body.touch .title-logo span { font-size: 48px; }
 body.touch .board { font-size: 13px; }
 body.touch .board td { padding: 4px 6px; }
 body.touch .name-form input { font-size: 16px; width: 180px; touch-action: manipulation; }
+
+/* ---------- Časomíra a hudba ---------- */
+#timer-box {
+  position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 11;
+  display: flex; align-items: center; gap: 8px;
+  background: rgba(18, 22, 32, 0.88); border: 2px solid rgba(255, 210, 48, 0.45);
+  border-radius: 12px; padding: 6px 8px 6px 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+#timer { font-size: 22px; font-weight: 900; color: #ffd230; font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
+#music-btn {
+  font-size: 16px; background: #222a3b; border: 1px solid #475569; border-radius: 8px;
+  width: 32px; height: 30px; cursor: pointer; pointer-events: auto; color: #fff;
+}
+#music-btn.off { opacity: 0.4; text-decoration: line-through; }
+.title-logo small { font-size: 0.5em; color: #ffd230; letter-spacing: 0.08em; }
+body.touch #timer-box { top: calc(8px + env(safe-area-inset-top)); padding: 3px 5px 3px 10px; }
+body.touch #timer { font-size: 16px; }
+body.touch #music-btn { width: 30px; height: 28px; font-size: 14px; }
+body.touch .tbtn.small { top: calc(52px + env(safe-area-inset-top)); }
+#timer-box.menu #timer { display: none; }
+#timer-box.menu { padding: 4px; z-index: 25; }

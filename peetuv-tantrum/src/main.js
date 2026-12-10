@@ -1,7 +1,7 @@
 import './style.css';
 import { G, saveBest } from './state.js';
 import { initRender, draw, updateCamera, screenToWorld } from './render.js';
-import { initGrid, updateField } from './pathfinding.js';
+import { initGrid, updateField, flowDirection } from './pathfinding.js';
 import { setupInput, input } from './input.js';
 import { initAudio, playSound, toggleMute } from './audio.js';
 import { createPlayer, updatePlayer, tryLaser, tryDash } from './player.js';
@@ -17,6 +17,7 @@ import { spawnParticles, addText, shake, updateEffects } from './effects.js';
 import { updateHUD, showMenu, hideOverlay, showUpgrades, showPause, showGameOver, showLeaderboard } from './hud.js';
 import { fetchTop, qualifies, submitScore, lastName } from './leaderboard.js';
 import { PENSIONER_START, PENSIONER_TARGET } from './map.js';
+import { setMusic, toggleMusic, musicOff } from './music.js';
 import { setupTouch, updateTouchUI, enterFullscreen } from './touch.js';
 
 const canvas = document.getElementById('game');
@@ -29,6 +30,7 @@ let upgradeChoices = [];
 // ---------- Průběh hry ----------
 function newGame() {
   initAudio();
+  G.runTime = 0;
   G.score = 0;
   G.kills = 0;
   G.combo = 0;
@@ -89,14 +91,27 @@ function updateIntro(dt) {
   e.moving = false;
   e.faceX = p.x - e.x; e.faceY = p.y - e.y;
   it.t += dt;
-  if (it.t < 2) {
-    e.speech = 'Dobrý den, máte tohle 💩 WC sedátko?';
+  // dialog: děda Peeta postupně vytáčí, Peet odpovídá a rudne
+  const SCRIPT = [
+    [2.4, 'e', 'Dobrý den, mladej. Tohle WC sedátko jsem koupil u vás.'],
+    [2.4, 'e', 'Používám ho jen dvacet let a už je nějaký… zažloutlý. 💩'],
+    [1.6, 'p', 'Dobrý den… a máte účtenku?'],
+    [2.4, 'e', 'Účtenku?! Vy si mě nepamatujete? Byl jsem tu v roce 2004!'],
+    [2.4, 'e', 'Chci nové. Zadarmo. A slevu na příště. A kafe.'],
+    [2.0, 'e', 'A pospěšte si, za deset minut mi jede autobus!'],
+    [1.3, 'p', '…'],
+    [1.2, 'e', 'No tak, mladej, nespěte!'],
+    [1.4, 'g', 'Grrrr…']
+  ];
+  let acc = 0, line = null;
+  for (const l of SCRIPT) { if (it.t < acc + l[0]) { line = l; break; } acc += l[0]; }
+  if (line) {
+    e.speech = line[1] === 'e' ? line[2] : '';
     e.speechTimer = 1;
-  } else if (it.t < 3.2) {
-    e.speech = '';
-    G.introSpeech = 'Grrrr…';
-    p.scale = 1 + (it.t - 2) * 0.3;
-    shake(4);
+    G.introSpeech = line[1] !== 'e' ? line[2] : '';
+    // Peet rudne a roste s každou další větou
+    if (line[1] === 'g') { p.scale = 1 + (it.t - acc) * 0.25; shake(4); }
+    else p.scale = 1 + Math.min(0.08, it.t * 0.004);
   } else {
     // TANTRUM!
     G.introSpeech = '';
@@ -171,7 +186,7 @@ function gameOver() {
 function togglePause() {
   if (G.mode === 'play') {
     G.mode = 'paused';
-    showPause(togglePause);
+    showPause(togglePause, () => openMenu());
   } else if (G.mode === 'paused') {
     G.mode = 'play';
     hideOverlay();
@@ -215,6 +230,7 @@ setupTouch(canvas, {
 // ---------- Herní smyčka ----------
 function update(dt) {
   G.time += dt;
+  if (G.mode === 'play' || G.mode === 'cleared') G.runTime = (G.runTime || 0) + dt;
   const p = G.player;
   if (!p) return;
   if (G.mode === 'paused' || G.mode === 'upgrade') return;
@@ -272,8 +288,23 @@ function loop(now) {
   draw();
   updateHUD();
   updateTouchUI(G.player, G.mode);
+  updateMusic();
   requestAnimationFrame(loop);
 }
+
+// ---------- Hudba ----------
+function updateMusic() {
+  let m = null;
+  if (G.mode === 'menu' || G.mode === 'intro') m = 'menu';
+  else if (G.mode !== 'gameover') m = G.enemies.some(e => e.def.boss && !e.dead) ? 'boss' : 'play';
+  setMusic(m);
+}
+const musicBtn = document.getElementById('music-btn');
+const syncMusicBtn = () => musicBtn.classList.toggle('off', musicOff());
+syncMusicBtn();
+musicBtn.addEventListener('click', e => { e.stopPropagation(); initAudio(); toggleMusic(); syncMusicBtn(); musicBtn.blur(); });
+// první dotyk / klik kdekoli odemkne zvuk (prohlížeče to jinak nedovolí)
+window.addEventListener('pointerdown', () => initAudio(), { once: true, capture: true });
 
 // hlavní menu: prodejna v pozadí
 function openMenu() {
@@ -297,3 +328,4 @@ window.__G = G;
 window.__spawn = (pts, type = 'zakaznik') => {
   for (const [x, y] of pts) G.enemies.push(createEnemy(type, x, y, 1));
 };
+window.__flow = flowDirection;

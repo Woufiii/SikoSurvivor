@@ -106,3 +106,8 @@ export function playSound(name) {
     case 'windup': tone('square', 900, 900, 0.05, 0.03); break;
   }
 }
+
+// pro hudbu (music.js)
+export function getAudio() {
+  return ctx ? { ctx, master, noiseBuf } : null;
+}

@@ -1,4 +1,4 @@
-# Peetův Tantrum
+# SIKO Survivor: Angry Peet
 
 Izometrická arkádová mlátička na vlny z prodejny SIKO Koupelny. Grafika je kreslená kódem
 (Canvas 2D), zvuky jsou generované přes Web Audio, žádné externí soubory.
@@ -18,6 +18,14 @@ Otevři `dist/index.html` (nebo `Peetuv_Tantrum.html` o složku výš) dvojklike
 | P / Esc | pauza |
 | M | zvuk |
 | R | nová hra |
+
+## Novinky
+- Časomíra nahoře uprostřed, vedle ní 🎵 tlačítko na hudbu (hudba se generuje v kódu: menu / vlna / boss).
+- V pauze jde hru ukončit (návrat do menu, skóre se nezapíše).
+- Nepřátelé dávají za ránu aspoň 25, bossové 30–40. Za zabití se už neléčí (kafe a +20 % po vlně zůstávají).
+- Nový nepřítel: parta chlapů v teplákovkách, chodí po 2–4 („More, to proč není zadarmo?“, „Na něj!“, „Sejměte ho!“).
+- Vozík řídí skladník, který ráčkuje (ʁ). Na zdech jsou propagační plakáty a bezpečnostní cedule.
+- Nepřátelé se už nezasekávají ve dveřích v zázemí (cesty podle velikosti postavy + vyprošťování).
 
 ## Menu a žebříček
 Hra začíná hlavním menu (Spustit hru / Žebříček). Úvodní scéna nejde přeskočit.
